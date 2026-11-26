@@ -360,6 +360,11 @@ class AssignmentSubmission(models.Model):
             return None
         return self.grade_letter
 
+    @property
+    def is_closed_for_student(self):
+        """Evaluada por el docente sin pedir reentrega: el alumno ya no puede subir otra versión."""
+        return self.feedback_given_at is not None and not self.needs_resubmission
+
     def get_next_version(self):
         """Get the next version number for this student's submission"""
         max_version = AssignmentSubmission.objects.filter(

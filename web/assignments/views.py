@@ -814,8 +814,11 @@ def assignment_detail(request, course_id, unit_id, tema_id, assignment_id):
             if is_collaborator and effective is not None:
                 collaborated_submission = effective
 
-        # Check if can submit (fecha + política de la tarea)
-        can_submit = assignment.can_student_upload()
+        # Check if can submit (fecha + política de la tarea + no evaluada sin reentrega)
+        latest_for_lock = submissions.first() or collaborated_submission
+        submission_closed = latest_for_lock is not None and latest_for_lock.is_closed_for_student
+        can_submit = assignment.can_student_upload() and not submission_closed
+        context['submission_closed'] = submission_closed
         is_late = assignment.is_late_submission()
 
         # Get collaborators for the latest submission shown
@@ -918,7 +921,13 @@ def submission_upload(request, course_id, unit_id, tema_id, assignment_id):
     if not assignment.is_submission_allowed():
         messages.error(request, 'Ya no se pueden subir archivos para esta tarea.')
         return redirect('assignments:assignment_detail', course_id=course_id, unit_id=unit_id, tema_id=tema_id, assignment_id=assignment_id)
-    
+
+    from .services import get_effective_submission
+    latest, _ = get_effective_submission(assignment, request.user)
+    if latest is not None and latest.is_closed_for_student:
+        messages.error(request, 'Tu entrega ya fue evaluada. Solo podés subir una nueva versión si el docente pide reentrega.')
+        return redirect('assignments:assignment_detail', course_id=course_id, unit_id=unit_id, tema_id=tema_id, assignment_id=assignment_id)
+
     if request.method == 'POST':
         form = SubmissionForm(request.POST, request.FILES, assignment=assignment, student=request.user)
         if form.is_valid():
