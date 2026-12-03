@@ -218,7 +218,9 @@ class SubmissionForm(forms.Form):
         cleaned_data['file_list'] = validated
 
         if self.assignment and self.student:
-            if not self.assignment.allow_student_upload:
+            from .services import get_effective_submission
+            latest, _ = get_effective_submission(self.assignment, self.student)
+            if not self.assignment.upload_enabled_for(latest):
                 raise forms.ValidationError(
                     'Esta tarea no permite que el alumno suba archivos. '
                     'El docente registra la entrega.'

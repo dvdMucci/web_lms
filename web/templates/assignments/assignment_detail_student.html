@@ -336,7 +336,7 @@
             <div class="card shadow mb-4">
                 <div class="card-header">
                     <h5>
-                        {% if assignment.allow_student_upload %}
+                        {% if upload_enabled %}
                         <i class="fas fa-upload"></i> Entregar Tarea
                         {% else %}
                         <i class="fas fa-clipboard-check"></i> Estado de entrega
@@ -344,7 +344,12 @@
                     </h5>
                 </div>
                 <div class="card-body">
-                    {% if not assignment.allow_student_upload %}
+                    {% if not assignment.allow_student_upload and upload_enabled %}
+                    <div class="alert alert-warning">
+                        <i class="fas fa-redo"></i>
+                        El docente te pidió una reentrega: podés subir tu archivo acá.
+                    </div>
+                    {% elif not assignment.allow_student_upload %}
                     <div class="alert alert-info">
                         <i class="fas fa-info-circle"></i>
                         Esta tarea no requiere que subas archivos. El docente registra si entregaste y si fue a tiempo.
@@ -373,7 +378,7 @@
                         <i class="fas fa-check-circle"></i>
                         Tu entrega ya fue evaluada. No hace falta subir una nueva versión.
                     </div>
-                    {% elif not assignment.allow_student_upload %}
+                    {% elif not upload_enabled %}
                     {% if submissions or collaborated_submission %}
                     <div class="alert alert-success mb-0">
                         <i class="fas fa-check-circle"></i>

@@ -188,6 +188,15 @@ class Assignment(models.Model):
         """Whether the student may upload files for this assignment."""
         return self.allow_student_upload and self.is_submission_allowed()
 
+    def upload_enabled_for(self, latest_submission):
+        """
+        La tarea admite subida del alumno, o el docente le pidió reentrega a este alumno
+        (aunque la tarea sea de registro manual por el docente).
+        """
+        if self.allow_student_upload:
+            return True
+        return latest_submission is not None and latest_submission.needs_resubmission
+
     def is_late_submission(self):
         """Check if current time is past due date"""
         from django.utils import timezone
