@@ -51,6 +51,10 @@ class Course(models.Model):
         verbose_name='Inscripción cierra el',
         help_text='Opcional. Si se define, la inscripción se cierra en esta fecha y hora.'
     )
+    semester_1_start = models.DateField(null=True, blank=True, verbose_name='1er cuatrimestre: desde')
+    semester_1_end = models.DateField(null=True, blank=True, verbose_name='1er cuatrimestre: hasta')
+    semester_2_start = models.DateField(null=True, blank=True, verbose_name='2º cuatrimestre: desde')
+    semester_2_end = models.DateField(null=True, blank=True, verbose_name='2º cuatrimestre: hasta')
 
     class Meta:
         verbose_name = 'Curso'
@@ -68,8 +72,8 @@ class Course(models.Model):
             User = get_user_model()
             try:
                 instructor = User.objects.get(pk=self.instructor_id)
-                if not instructor.is_teacher():
-                    raise ValidationError('El instructor debe ser un profesor.')
+                if not (instructor.is_teacher() or instructor.user_type == 'admin'):
+                    raise ValidationError('El instructor debe ser un profesor o un administrador.')
             except User.DoesNotExist:
                 pass  # El instructor no existe aún, se asignará después
 
@@ -99,6 +103,13 @@ class Course(models.Model):
     def is_visible_to_students(self):
         """Check if course is visible to students (active and not paused)"""
         return self.is_active and not self.is_paused
+
+    def semester_ranges(self):
+        """[(1, desde, hasta), (2, desde, hasta)]; desde/hasta en None si el cuatrimestre no está configurado."""
+        return [
+            (1, self.semester_1_start, self.semester_1_end),
+            (2, self.semester_2_start, self.semester_2_end),
+        ]
 
     def is_open_for_enrollment(self):
         """

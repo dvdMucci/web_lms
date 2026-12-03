@@ -1,6 +1,6 @@
 from django import forms
 
-from .models import AcademicSituation
+from .models import AcademicSituation, auto_average
 
 
 class AcademicSituationForm(forms.ModelForm):
@@ -56,5 +56,13 @@ class AcademicSituationForm(forms.ModelForm):
         self.fields['semester_2_grade'].label = 'Nota 2º cuatrimestre'
         self.fields['average_grade'].label = 'Promedio'
         self.fields['average_grade'].help_text = (
-            'Lo define el docente según notas, evaluaciones, valoraciones y aportes en clase.'
+            'Con 7 o más en ambos cuatrimestres se calcula solo. '
+            'Si alguna nota es menor a 7, lo define el docente.'
         )
+
+    def clean(self):
+        data = super().clean()
+        average = auto_average(data.get('semester_1_grade'), data.get('semester_2_grade'))
+        if average is not None:
+            data['average_grade'] = average
+        return data

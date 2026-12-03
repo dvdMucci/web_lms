@@ -1,8 +1,20 @@
-from decimal import Decimal
+from decimal import ROUND_HALF_UP, Decimal
 
 from django.conf import settings
 from django.core.validators import MaxValueValidator, MinValueValidator
 from django.db import models
+
+
+AUTO_AVERAGE_MIN_GRADE = Decimal('7')
+
+
+def auto_average(semester_1_grade, semester_2_grade):
+    """Promedio automático si ambas notas cuatrimestrales son 7 o más; si no, None (lo define el docente)."""
+    if semester_1_grade is None or semester_2_grade is None:
+        return None
+    if semester_1_grade < AUTO_AVERAGE_MIN_GRADE or semester_2_grade < AUTO_AVERAGE_MIN_GRADE:
+        return None
+    return ((semester_1_grade + semester_2_grade) / 2).quantize(Decimal('0.01'), rounding=ROUND_HALF_UP)
 
 
 class AcademicSituation(models.Model):

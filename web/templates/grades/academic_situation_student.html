@@ -96,10 +96,45 @@
             <h5 class="mb-0"><i class="fas fa-clipboard-list"></i> Valoraciones y notas formales</h5>
         </div>
         <div class="card-body">
+            <div class="row g-3 mb-4">
+                {% for sem in semester_absences %}
+                <div class="col-md-6">
+                    <div class="border rounded p-3 h-100">
+                        <div class="d-flex justify-content-between align-items-start">
+                            <div>
+                                <div class="fw-semibold"><i class="fas fa-user-clock"></i> Inasistencias {% if sem.number == 1 %}1er{% else %}2º{% endif %} cuatrimestre</div>
+                                {% if sem.configured %}
+                                <div class="text-muted small">Del {{ sem.start|date:"d/m/Y" }} al {{ sem.end|date:"d/m/Y" }} · {{ sem.sessions }} clase{{ sem.sessions|pluralize }} registrada{{ sem.sessions|pluralize }}</div>
+                                {% endif %}
+                            </div>
+                            {% if sem.configured %}
+                            <span class="badge fs-6 {% if sem.equivalent == '0' %}bg-success{% else %}bg-warning text-dark{% endif %}">{{ sem.equivalent }}</span>
+                            {% endif %}
+                        </div>
+                        {% if sem.configured %}
+                        <div class="small mt-2">
+                            {{ sem.absent }} ausente{{ sem.absent|pluralize }} · {{ sem.half_absent }} media{{ sem.half_absent|pluralize }} falta{{ sem.half_absent|pluralize }}
+                        </div>
+                        {% if sem.other_year %}
+                        <div class="small text-warning mt-1">
+                            <i class="fas fa-exclamation-triangle"></i> Las fechas configuradas no son del año {{ year }}.
+                        </div>
+                        {% endif %}
+                        {% else %}
+                        <div class="small text-muted mt-2">
+                            Fechas del cuatrimestre sin configurar.
+                            {% if course.instructor == user or user.user_type == 'admin' %}<a href="{% url 'course_edit' course.id %}">Configurarlas en el curso</a>{% endif %}
+                        </div>
+                        {% endif %}
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
             {% if can_edit %}
             <p class="text-muted small">
-                El promedio lo define el docente según las notas, evaluaciones, valoraciones y los aportes en clase del alumno.
-                No se calcula automáticamente.
+                Si el alumno tiene 7 o más en los dos cuatrimestres, el promedio se calcula automáticamente.
+                Si tiene menos de 7 en alguno, el promedio lo define el docente según las notas, evaluaciones,
+                valoraciones y los aportes en clase del alumno.
             </p>
             <form method="post">
                 {% csrf_token %}
@@ -145,6 +180,9 @@
                             {{ form.average_grade.label }}
                         </label>
                         {{ form.average_grade }}
+                        <div id="average-auto-note" class="form-text text-success d-none">
+                            <i class="fas fa-calculator"></i> Calculado automáticamente (ambas notas son 7 o más).
+                        </div>
                         {% if form.average_grade.help_text %}
                         <div class="form-text">{{ form.average_grade.help_text }}</div>
                         {% endif %}
@@ -290,6 +328,34 @@
     </div>
 </div>
 <script>
+(function () {
+    var s1 = document.getElementById('{{ form.semester_1_grade.id_for_label }}');
+    var s2 = document.getElementById('{{ form.semester_2_grade.id_for_label }}');
+    var avg = document.getElementById('{{ form.average_grade.id_for_label }}');
+    var note = document.getElementById('average-auto-note');
+    if (!s1 || !s2 || !avg) return;
+    var wasAuto = false;
+    function parse(input) {
+        var v = (input.value || '').replace(',', '.');
+        return v === '' ? NaN : parseFloat(v);
+    }
+    function update() {
+        var a = parse(s1), b = parse(s2);
+        var auto = a >= 7 && b >= 7;
+        if (auto) {
+            avg.value = (Math.round(((a + b) / 2) * 100 + 1e-9) / 100).toFixed(2);
+        } else if (wasAuto) {
+            avg.value = '';
+        }
+        avg.readOnly = auto;
+        avg.classList.toggle('bg-light', auto);
+        note.classList.toggle('d-none', !auto);
+        wasAuto = auto;
+    }
+    s1.addEventListener('input', update);
+    s2.addEventListener('input', update);
+    update();
+})();
 document.querySelectorAll('.evaluation-row').forEach(function (row) {
     row.addEventListener('click', function (e) {
         if (e.target.closest('a, button, input, select, textarea, label')) return;

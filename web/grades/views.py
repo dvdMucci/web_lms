@@ -8,6 +8,7 @@ from django.utils import timezone
 from django.views.decorators.http import require_http_methods
 
 from assignments.models import Assignment
+from attendance.models import AttendanceRecord, AttendanceSession
 from assignments.services import get_effective_submission, map_effective_submissions
 from courses.models import Course, Enrollment
 from core.navigation import with_next
@@ -396,6 +397,36 @@ def _attach_detail_urls(rows, user, return_url):
         row['detail_url'] = with_next(url, return_url)
 
 
+def _format_absences(value):
+    return str(int(value)) if value == int(value) else str(value).replace('.', ',')
+
+
+def _semester_absences(course, student, year):
+    """Inasistencias por cuatrimestre según las fechas configuradas en el curso (media falta = 0,5)."""
+    semesters = []
+    for number, start, end in course.semester_ranges():
+        row = {'number': number, 'start': start, 'end': end, 'configured': bool(start and end)}
+        if row['configured']:
+            records = AttendanceRecord.objects.filter(
+                session__course=course,
+                session__date__range=(start, end),
+                student=student,
+            )
+            absent = records.filter(status='absent').count()
+            half = records.filter(status='half_absent').count()
+            row.update({
+                'absent': absent,
+                'half_absent': half,
+                'equivalent': _format_absences(absent + half * 0.5),
+                'sessions': AttendanceSession.objects.filter(
+                    course=course, date__range=(start, end),
+                ).count(),
+                'other_year': start.year != year and end.year != year,
+            })
+        semesters.append(row)
+    return semesters
+
+
 @login_required
 @require_http_methods(['GET'])
 def academic_situation_list(request, course_id):
@@ -515,6 +546,7 @@ def academic_situation_student(request, course_id, student_id):
         'can_edit': can_edit,
         'evaluation_rows': evaluation_rows,
         'pending_evaluations': pending_evaluations,
+        'semester_absences': _semester_absences(course, student, year),
         'missing_valuations': situation.missing_valuations_count(),
         'missing_grades': situation.missing_grades_count(),
         'classmates': classmates,

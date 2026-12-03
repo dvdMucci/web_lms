@@ -87,8 +87,15 @@ class CourseForm(forms.ModelForm):
     
     class Meta:
         model = Course
-        fields = ['title', 'description', 'enrollment_limit', 'schedule', 'collaborators']
+        fields = [
+            'title', 'description', 'enrollment_limit', 'schedule', 'collaborators',
+            'semester_1_start', 'semester_1_end', 'semester_2_start', 'semester_2_end',
+        ]
         widgets = {
+            'semester_1_start': forms.DateInput(attrs={'class': 'form-control', 'type': 'date'}, format='%Y-%m-%d'),
+            'semester_1_end': forms.DateInput(attrs={'class': 'form-control', 'type': 'date'}, format='%Y-%m-%d'),
+            'semester_2_start': forms.DateInput(attrs={'class': 'form-control', 'type': 'date'}, format='%Y-%m-%d'),
+            'semester_2_end': forms.DateInput(attrs={'class': 'form-control', 'type': 'date'}, format='%Y-%m-%d'),
             'title': forms.TextInput(attrs={'class': 'form-control'}),
             'description': forms.Textarea(attrs={'class': 'form-control', 'rows': 5}),
             'enrollment_limit': forms.NumberInput(attrs={'class': 'form-control'}),
@@ -128,6 +135,26 @@ class CourseForm(forms.ModelForm):
             raise forms.ValidationError('El límite de inscripción debe ser mayor a 0.')
         return enrollment_limit
     
+    def clean(self):
+        data = super().clean()
+        ranges = {}
+        for n in (1, 2):
+            start = data.get(f'semester_{n}_start')
+            end = data.get(f'semester_{n}_end')
+            if bool(start) != bool(end):
+                self.add_error(
+                    f'semester_{n}_end' if start else f'semester_{n}_start',
+                    'Completá las dos fechas del cuatrimestre o dejá ambas vacías.',
+                )
+            elif start and end:
+                if end < start:
+                    self.add_error(f'semester_{n}_end', 'La fecha de fin debe ser posterior a la de inicio.')
+                else:
+                    ranges[n] = (start, end)
+        if 1 in ranges and 2 in ranges and ranges[2][0] <= ranges[1][1]:
+            self.add_error('semester_2_start', 'El 2º cuatrimestre debe empezar después de que termine el 1º.')
+        return data
+
     def clean_collaborators(self):
         collaborators = self.cleaned_data.get('collaborators')
         if collaborators:

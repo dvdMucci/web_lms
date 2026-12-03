@@ -11,6 +11,11 @@
             </div>
             <div class="card-body">
                 <form method="post">
+                    {% if form.non_field_errors %}
+                    <div class="alert alert-danger">
+                        {% for error in form.non_field_errors %}<div>{{ error }}</div>{% endfor %}
+                    </div>
+                    {% endif %}
                     {% csrf_token %}
                     
                     <div class="mb-3">
@@ -83,6 +88,26 @@
                         {% endif %}
                     </div>
                     
+                    <fieldset class="mb-3 border rounded p-3">
+                        <legend class="float-none w-auto px-2 fs-6 mb-0">
+                            <i class="fas fa-calendar-alt"></i> Cuatrimestres
+                        </legend>
+                        <div class="form-text mb-2">
+                            Opcional. Se usan para contar las inasistencias de cada cuatrimestre en la situación académica de los alumnos.
+                        </div>
+                        <div class="row g-3">
+                            {% for field in form %}{% if field.name == 'semester_1_start' or field.name == 'semester_1_end' or field.name == 'semester_2_start' or field.name == 'semester_2_end' %}
+                            <div class="col-md-6 col-lg-3">
+                                <label for="{{ field.id_for_label }}" class="form-label">{{ field.label }}</label>
+                                {{ field }}
+                                {% for error in field.errors %}
+                                <div class="text-danger small">{{ error }}</div>
+                                {% endfor %}
+                            </div>
+                            {% endif %}{% endfor %}
+                        </div>
+                    </fieldset>
+
                     <div class="d-flex justify-content-between">
                         <a href="{% url 'course_list_teacher' %}" class="btn btn-secondary">
                             <i class="fas fa-arrow-left"></i> Volver
