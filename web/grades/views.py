@@ -10,6 +10,7 @@ from django.views.decorators.http import require_http_methods
 from assignments.models import Assignment
 from assignments.services import get_effective_submission, map_effective_submissions
 from courses.models import Course, Enrollment
+from core.navigation import with_next
 from courses.utils import can_view_course_as_teacher
 from quizzes.models import RECUPERATORIO_PASSING_SCORE, ExamAttempt, ThemeExam
 
@@ -365,6 +366,36 @@ def _build_evaluation_rows(course, student):
     return rows, pending_evaluations
 
 
+def _attach_detail_urls(rows, user, return_url):
+    """Link each row to the student's submission / exam attempt, returning here afterwards."""
+    for row in rows:
+        row['detail_url'] = None
+        submission = row['submission']
+        tema = row['tema']
+        if submission is None or tema is None:
+            continue
+        evaluation = row['object']
+        if row['kind'] == 'assignment':
+            url = reverse('assignments:submission_detail', kwargs={
+                'course_id': evaluation.course_id,
+                'unit_id': tema.unit_id,
+                'tema_id': tema.id,
+                'assignment_id': evaluation.id,
+                'submission_id': submission.id,
+            })
+        elif evaluation.can_be_managed_by(user):
+            url = reverse('quizzes:exam_attempt_detail', kwargs={
+                'course_id': evaluation.course_id,
+                'unit_id': tema.unit_id,
+                'tema_id': tema.id,
+                'exam_id': evaluation.id,
+                'attempt_id': submission.id,
+            })
+        else:
+            continue
+        row['detail_url'] = with_next(url, return_url)
+
+
 @login_required
 @require_http_methods(['GET'])
 def academic_situation_list(request, course_id):
@@ -467,6 +498,8 @@ def academic_situation_student(request, course_id, student_id):
         form = AcademicSituationForm(instance=situation)
 
     evaluation_rows, pending_evaluations = _build_evaluation_rows(course, student)
+    if can_view_all:
+        _attach_detail_urls(evaluation_rows, request.user, request.get_full_path())
     classmates = []
     if can_view_all:
         classmates = [

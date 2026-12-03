@@ -243,7 +243,7 @@
                     </thead>
                     <tbody>
                         {% for row in evaluation_rows %}
-                        <tr>
+                        <tr{% if row.detail_url %} class="evaluation-row" data-href="{{ row.detail_url }}" style="cursor:pointer;" title="Ver entrega"{% endif %}>
                             <td>
                                 {% if row.kind == 'exam' %}
                                 <span class="badge bg-primary">{{ row.kind_label }}</span>
@@ -253,7 +253,8 @@
                             </td>
                             <td>{{ row.unit.title|default:"—" }}</td>
                             <td>{{ row.tema.title|default:"—" }}</td>
-                            <td>{{ row.title }}
+                            <td>
+                                {% if row.detail_url %}<a href="{{ row.detail_url }}">{{ row.title }}</a>{% else %}{{ row.title }}{% endif %}
                                 {% if row.is_collaborator %}
                                 <span class="badge bg-secondary ms-1">Colaborador</span>
                                 {% endif %}
@@ -288,4 +289,12 @@
         </div>
     </div>
 </div>
+<script>
+document.querySelectorAll('.evaluation-row').forEach(function (row) {
+    row.addEventListener('click', function (e) {
+        if (e.target.closest('a, button, input, select, textarea, label')) return;
+        window.location.href = row.dataset.href;
+    });
+});
+</script>
 {% endblock %}

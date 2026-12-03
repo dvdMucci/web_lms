@@ -9,9 +9,14 @@
             <h1><i class="fas fa-file"></i> Entrega de {{ submission.student.get_full_name|default:submission.student.username }}</h1>
             <p class="text-muted">{{ assignment.title }} - Versión {{ submission.version }}</p>
         </div>
-        <div>
+        <div class="d-flex flex-wrap gap-2">
+            {% if next_url %}
+            <a href="{{ next_url }}" class="btn btn-primary">
+                <i class="fas fa-arrow-left"></i> Volver a situación académica
+            </a>
+            {% endif %}
             <a href="{% url 'assignments:assignment_detail' course.id unit.id tema.id assignment.id %}" class="btn btn-outline-secondary">
-                <i class="fas fa-arrow-left"></i> Volver
+                <i class="fas fa-arrow-left"></i> Volver a la tarea
             </a>
         </div>
     </div>
@@ -330,7 +335,7 @@
                     {% if submission.has_grade %}
                     <p class="mb-2">Nota actual: <span class="badge bg-dark">{{ submission.get_grade_display }}</span></p>
                     {% endif %}
-                    <a href="{% url 'assignments:submission_feedback' course.id unit.id tema.id assignment.id submission.id %}" class="btn btn-primary w-100">
+                    <a href="{% url 'assignments:submission_feedback' course.id unit.id tema.id assignment.id submission.id %}{% if next_url %}?next={{ next_url|urlencode }}{% endif %}" class="btn btn-primary w-100">
                         <i class="fas fa-clipboard-check"></i> Cargar / editar evaluación
                     </a>
                 </div>

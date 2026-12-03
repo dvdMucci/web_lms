@@ -55,6 +55,11 @@
 </div>
 {% endif %}
 
+{% if next_url %}
+<a href="{{ next_url }}" class="btn btn-primary">
+    <i class="fas fa-arrow-left"></i> Volver a situación académica
+</a>
+{% endif %}
 <a href="{% url 'quizzes:exam_manage' course.id unit.id tema.id exam.id %}" class="btn btn-outline-secondary">
     <i class="fas fa-arrow-left"></i> Volver a entregas
 </a>

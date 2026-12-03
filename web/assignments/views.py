@@ -14,6 +14,7 @@ import mimetypes
 import os
 
 from django.utils.safestring import mark_safe
+from core.navigation import safe_next_url, with_next
 from .models import (
     Assignment,
     AssignmentSubmission,
@@ -1051,7 +1052,7 @@ def submission_detail(request, course_id, unit_id, tema_id, assignment_id, submi
                 'submission_id': latest_submission.id,
             }
         )
-        return redirect(latest_url)
+        return redirect(with_next(latest_url, safe_next_url(request)))
     
     # Get collaborators if group work
     collaborators = None
@@ -1090,9 +1091,11 @@ def submission_detail(request, course_id, unit_id, tema_id, assignment_id, submi
             comment.user = request.user
             comment.save()
             messages.success(request, 'Comentario agregado exitosamente.')
-            return redirect('assignments:submission_detail', 
-                          course_id=course_id, unit_id=unit_id, tema_id=tema_id,
-                          assignment_id=assignment_id, submission_id=submission_id)
+            detail_url = reverse('assignments:submission_detail', kwargs={
+                'course_id': course_id, 'unit_id': unit_id, 'tema_id': tema_id,
+                'assignment_id': assignment_id, 'submission_id': submission_id,
+            })
+            return redirect(with_next(detail_url, safe_next_url(request)))
     else:
         comment_form = CommentForm(submission=submission, user=request.user) if can_comment else None
     
@@ -1116,6 +1119,7 @@ def submission_detail(request, course_id, unit_id, tema_id, assignment_id, submi
         'comments': comments,
         'can_comment': can_comment,
         'comment_form': comment_form,
+        'next_url': safe_next_url(request),
     }
     return render(request, 'assignments/submission_detail.html', context)
 
@@ -1162,7 +1166,11 @@ def submission_feedback(request, course_id, unit_id, tema_id, assignment_id, sub
 
             submission.save()
             messages.success(request, 'Evaluación guardada exitosamente.')
-            return redirect('assignments:submission_detail', course_id=course_id, unit_id=unit_id, tema_id=tema_id, assignment_id=assignment_id, submission_id=submission_id)
+            detail_url = reverse('assignments:submission_detail', kwargs={
+                'course_id': course_id, 'unit_id': unit_id, 'tema_id': tema_id,
+                'assignment_id': assignment_id, 'submission_id': submission_id,
+            })
+            return redirect(with_next(detail_url, safe_next_url(request)))
     else:
         initial = {
             'feedback': submission.feedback,
@@ -1181,6 +1189,7 @@ def submission_feedback(request, course_id, unit_id, tema_id, assignment_id, sub
         'tema': tema,
         'assignment': assignment,
         'submission': submission,
+        'next_url': safe_next_url(request),
     }
     return render(request, 'assignments/submission_feedback.html', context)
 

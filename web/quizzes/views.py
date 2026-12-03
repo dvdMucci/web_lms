@@ -14,6 +14,7 @@ from django.utils import timezone
 from django.views.decorators.http import require_http_methods
 
 from courses.models import Course, Enrollment
+from core.navigation import safe_next_url
 from courses.utils import can_view_course_as_teacher
 from units.models import Unit, Tema
 
@@ -951,5 +952,6 @@ def exam_attempt_detail(request, course_id, unit_id, tema_id, exam_id, attempt_i
             'review_rows': review_rows,
             'is_teacher_view': True,
             'duration_display': duration_display,
+            'next_url': safe_next_url(request),
         },
     )
